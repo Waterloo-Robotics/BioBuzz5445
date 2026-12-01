@@ -112,7 +112,7 @@ public class TeleOp_2026_2027 extends OpMode {
         }
 
         if(launcherOn){
-            launcherMotor.setPower(-0.75);
+            launcherMotor.setPower(0.75);
         }
         else{
             launcherMotor.setPower(0);

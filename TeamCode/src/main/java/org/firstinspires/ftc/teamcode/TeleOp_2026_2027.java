@@ -108,7 +108,7 @@ public class TeleOp_2026_2027 extends OpMode {
     {
 
         if(gamepad2.yWasPressed()){
-            launcherOn= !launcherOn;
+            launcherOn = !launcherOn;
         }
 
         if(launcherOn){
@@ -122,12 +122,11 @@ public class TeleOp_2026_2027 extends OpMode {
 
     public void intake()
     {
-        if(gamepad2.aWasPressed()){
-            intakeOn = !intakeOn;
+        if(gamepad2.a){
         }
 
-        if(intakeOn){
-            intakeMotor.setPower(-1);
+        if(gamepad2.a){
+            intakeMotor.setPower(1);
         }
         else{
             intakeMotor.setPower(0);

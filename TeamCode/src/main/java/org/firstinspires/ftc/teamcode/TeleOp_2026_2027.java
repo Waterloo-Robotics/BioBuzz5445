@@ -175,7 +175,7 @@ public class TeleOp_2026_2027 extends OpMode {
         //telemetry.addData("Hub orientation", "Logo=%s   USB=%s\n ", logoDirection, usbDirection);
 
             // Check to see if heading reset is requested
-            if (gamepad1.y) {
+            if (gamepad1.optionsWasPressed() || gamepad2.optionsWasPressed()) {
                 telemetry.addData("Yaw", "Resetting\n");
                 imu.resetYaw();
             } else {

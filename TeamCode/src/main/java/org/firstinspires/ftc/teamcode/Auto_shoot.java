@@ -1,0 +1,180 @@
+package org.firstinspires.ftc.teamcode;
+
+import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
+import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
+import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
+import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
+import com.qualcomm.robotcore.eventloop.opmode.OpMode;
+import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.qualcomm.robotcore.hardware.IMU;
+import com.qualcomm.robotcore.util.ElapsedTime;
+
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.AngularVelocity;
+import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
+import org.firstinspires.ftc.robotcore.external.navigation.YawPitchRollAngles;
+import org.opencv.core.Mat;
+
+@Autonomous(name="Auto_2026_2027", group="Robot")
+public class Auto_shoot extends OpMode {
+
+    //---Declare OpMode members.---//
+    private DcMotor motorFR = null;
+    private DcMotor motorFL = null;
+    private DcMotor motorBR = null;
+    private DcMotor motorBL = null;
+
+    private DcMotor intakeMotor;
+    private DcMotor launcherMotor;
+
+    IMU imu;
+    private double yaw;
+    private ElapsedTime runtime = new ElapsedTime();
+
+    double robotPinpointXError_prev = 0;
+    double robotPinpointYError_prev = 0;
+    double robotYawError_prev = 0;
+
+    GoBildaPinpointDriver pinpoint;
+
+    @Override
+    public void init()
+    {
+        // Get a reference to the sensor
+        pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, "pinpoint");
+
+        motorFR = hardwareMap.get(DcMotor.class, "motorFR");
+        motorFL = hardwareMap.get(DcMotor.class, "motorFL");
+        motorBR = hardwareMap.get(DcMotor.class, "motorBR");
+        motorBL = hardwareMap.get(DcMotor.class, "motorBL");
+        pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, "pinpoint");
+        intakeMotor = hardwareMap.get(DcMotor.class, "intakeMotor");
+        launcherMotor = hardwareMap.get(DcMotor.class, "launcherMotor");
+
+        imu = hardwareMap.get(IMU.class, "imu");
+
+        // Configure the sensor
+        configurePinpoint();
+
+        // Set the location of the robot - this should be the place you are starting the robot from
+        pinpoint.setPosition(new Pose2D(DistanceUnit.INCH, 0, 0, AngleUnit.DEGREES, 0));
+
+        motorFR.setDirection(DcMotor.Direction.FORWARD);
+        motorFL.setDirection(DcMotor.Direction.REVERSE);
+        motorBL.setDirection(DcMotor.Direction.REVERSE);
+        motorBR.setDirection(DcMotor.Direction.FORWARD);
+    }
+
+    @Override
+    public void loop()
+    {
+        pinpoint.update();
+        Pose2D pose2D = pinpoint.getPosition();
+
+        yaw = - pose2D.getHeading(AngleUnit.DEGREES);
+
+// where robot going
+        // position 1
+        double robotXDestination;
+        double robotYDestination;
+        double robotYawDesired;
+
+        // position 1
+        robotXDestination = 29.09;
+        robotYDestination = -66.53;
+        robotYawDesired = 0;
+
+        try {
+            wait(1000);
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        }
+
+        // position 2
+        robotXDestination = 11.23;
+        robotYDestination = -68.01;
+        robotYawDesired = 0;
+
+        // position 3
+        robotXDestination = 41.75;
+        robotYDestination = -67.12;
+        robotYawDesired = 0;
+
+        // Trying to get time
+        long time_current = System.nanoTime();
+        long endTime = System.nanoTime();
+
+        double robotXPosition = pose2D.getX(DistanceUnit.INCH);
+        double robotYPosition = pose2D.getY(DistanceUnit.INCH);
+
+        // Get error
+        double robotPinpointXError_current = robotXDestination - robotXPosition;
+        double robotPinpointYError_current = robotYDestination - robotYPosition;
+        double robotYawError_current = robotYawDesired - pose2D.getHeading(AngleUnit.DEGREES);
+
+        double robotXDerivative = ((robotPinpointXError_current - robotPinpointXError_prev) / (time_current - endTime));
+        double robotYDerivative = ((robotPinpointYError_current - robotPinpointYError_prev) / (time_current - endTime));
+        double robotYawDerivative = ((robotYawError_current - robotYawError_prev) / (time_current - endTime));
+
+        double robotTotalError = Math.abs(robotPinpointXError_current) + Math.abs(robotPinpointYError_current) + Math.abs(robotYawError_current);
+
+        double drive_Input = robotPinpointXError_current / robotTotalError;
+        double strafe_Input = robotPinpointYError_current / robotTotalError;
+        double turn_Input = (robotYawError_current / robotTotalError)/4;
+
+        //Auto Druve vase!
+//        auto_drivebase(robotPinpointXError, robotPinpointYError, robotYawError);
+        auto_drivebase(drive_Input, strafe_Input, turn_Input);
+
+//        if (robotYawError > 10)
+//        {
+//            auto_drivebase(0, 0, turn_Input);
+//        }
+
+//        robotPinpointXError_prev = robotPinpointXError_current;
+//        robotPinpointYError_prev = robotPinpointYError_current;
+//        robotYawError_prev = robotYawError_current;
+//
+        // telememtery
+        telemetry.addData("X coordinate (IN)", pose2D.getX(DistanceUnit.INCH));
+        telemetry.addData("Y coordinate (IN)", pose2D.getY(DistanceUnit.INCH));
+        telemetry.addData("Heading angle (DEGREES)", pose2D.getHeading(AngleUnit.DEGREES));
+    }
+
+    public void configurePinpoint(){
+
+        //pinpoint.setOffsets(-84.0, -168.0, DistanceUnit.MM); //these are tuned for 3110-0002-0001 Product Insight #1
+
+        pinpoint.setEncoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
+
+        pinpoint.setEncoderDirections(GoBildaPinpointDriver.EncoderDirection.FORWARD,
+                GoBildaPinpointDriver.EncoderDirection.FORWARD);
+
+        pinpoint.resetPosAndIMU();
+    }
+
+    public void auto_drivebase(double drive_Input, double strafe_Input, double driveTurn){
+
+        double theta = Math.atan2(drive_Input, strafe_Input);
+        double r = Math.hypot(strafe_Input, drive_Input);
+
+        theta = AngleUnit.normalizeRadians(theta - yaw);
+
+        double drive_Mod = r * Math.sin(theta);
+        double strafe_Mod = r * Math.cos(theta);
+
+        //Translate inputs to outputs for motors
+        motorBL.setPower (drive_Mod + driveTurn - strafe_Mod);
+        motorBR.setPower (drive_Mod - driveTurn + strafe_Mod);
+        motorFL.setPower (drive_Mod + driveTurn + strafe_Mod);
+        motorFR.setPower (drive_Mod - driveTurn - strafe_Mod);
+
+        // Telemetry
+        telemetry.addData("X Error", drive_Input);
+        telemetry.addData("Y Error", strafe_Input);
+
+    }
+}

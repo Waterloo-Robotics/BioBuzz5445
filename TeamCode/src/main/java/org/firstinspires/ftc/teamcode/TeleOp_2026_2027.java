@@ -126,13 +126,13 @@ public class TeleOp_2026_2027 extends OpMode {
         }
 
         if(gamepad2.a){
-            intakeMotor.setPower(1);
+            intakeMotor.setPower(-1);
         }
         else{
             intakeMotor.setPower(0);
 
             if(gamepad2.b){
-                intakeMotor.setPower(0.25);
+                intakeMotor.setPower(-0.25);
             }
             else{
                 intakeMotor.setPower(0);

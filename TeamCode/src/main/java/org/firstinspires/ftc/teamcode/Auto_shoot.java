@@ -32,11 +32,36 @@ public class Auto_shoot extends OpMode {
 
     IMU imu;
     private double yaw;
-    private ElapsedTime runtime = new ElapsedTime();
+    private ElapsedTime runtime;
 
-    double robotPinpointXError_prev = 0;
-    double robotPinpointYError_prev = 0;
-    double robotYawError_prev = 0;
+    double robotPinpointXError_prev;
+    double robotPinpointYError_prev;
+    double robotYawError_prev ;
+
+    double robotXDestination;
+    double robotYDestination;
+    double robotYawDesired;
+    long endTime;
+
+    double robotXPosition;
+    double robotYPosition;
+
+    // Get error
+    double robotPinpointXError_current;
+    double robotPinpointYError_current;
+    double robotYawError_current;
+
+    double robotTotalError;
+
+    double drive_Input;
+    double strafe_Input;
+    double turn_Input;
+
+    double k_p = 1;
+
+    double k_i = 0;
+
+    double k_d = 0;
 
     GoBildaPinpointDriver pinpoint;
 
@@ -72,16 +97,11 @@ public class Auto_shoot extends OpMode {
     public void loop()
     {
         pinpoint.update();
-        Pose2D pose2D = pinpoint.getPosition();
+        Pose2D currentPose = pinpoint.getPosition();
 
-        yaw = - pose2D.getHeading(AngleUnit.DEGREES);
 
-// where robot going
-        // position 1
-        double robotXDestination;
-        double robotYDestination;
-        double robotYawDesired;
 
+        // where robot going
         // position 1
         robotXDestination = 29.09;
         robotYDestination = -66.53;
@@ -98,55 +118,58 @@ public class Auto_shoot extends OpMode {
         robotYDestination = -68.01;
         robotYawDesired = 0;
 
+        try {
+            wait(1000);
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        }
+
         // position 3
         robotXDestination = 41.75;
         robotYDestination = -67.12;
         robotYawDesired = 0;
 
-        // Trying to get time
-        long time_current = System.nanoTime();
-        long endTime = System.nanoTime();
+        try {
+            wait(1000);
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        }
 
-        double robotXPosition = pose2D.getX(DistanceUnit.INCH);
-        double robotYPosition = pose2D.getY(DistanceUnit.INCH);
+        robotXPosition = currentPose.getX(DistanceUnit.INCH);
+        robotYPosition = currentPose.getY(DistanceUnit.INCH);
+        yaw = - currentPose.getHeading(AngleUnit.DEGREES);
 
         // Get error
-        double robotPinpointXError_current = robotXDestination - robotXPosition;
-        double robotPinpointYError_current = robotYDestination - robotYPosition;
-        double robotYawError_current = robotYawDesired - pose2D.getHeading(AngleUnit.DEGREES);
+        robotPinpointXError_current = robotXDestination - robotXPosition;
+        robotPinpointYError_current = robotYDestination - robotYPosition;
+        robotYawError_current = robotYawDesired - currentPose.getHeading(AngleUnit.DEGREES);
 
-        double robotXDerivative = ((robotPinpointXError_current - robotPinpointXError_prev) / (time_current - endTime));
-        double robotYDerivative = ((robotPinpointYError_current - robotPinpointYError_prev) / (time_current - endTime));
-        double robotYawDerivative = ((robotYawError_current - robotYawError_prev) / (time_current - endTime));
 
-        double robotTotalError = Math.abs(robotPinpointXError_current) + Math.abs(robotPinpointYError_current) + Math.abs(robotYawError_current);
+        robotTotalError = Math.abs(robotPinpointXError_current) + Math.abs(robotPinpointYError_current) + Math.abs(robotYawError_current);
 
-        double drive_Input = robotPinpointXError_current / robotTotalError;
-        double strafe_Input = robotPinpointYError_current / robotTotalError;
-        double turn_Input = (robotYawError_current / robotTotalError)/4;
+        drive_Input = PID_calculator(robotPinpointXError_current, 0) / robotTotalError;
+        strafe_Input = PID_calculator(robotYPosition, 0) / robotTotalError;
+        turn_Input = PID_calculator(robotYawDesired, 0)/ robotTotalError;
 
-        //Auto Druve vase!
-//        auto_drivebase(robotPinpointXError, robotPinpointYError, robotYawError);
-        auto_drivebase(drive_Input, strafe_Input, turn_Input);
 
-//        if (robotYawError > 10)
-//        {
-//            auto_drivebase(0, 0, turn_Input);
-//        }
-
-//        robotPinpointXError_prev = robotPinpointXError_current;
-//        robotPinpointYError_prev = robotPinpointYError_current;
-//        robotYawError_prev = robotYawError_current;
 //
-        // telememtery
-        telemetry.addData("X coordinate (IN)", pose2D.getX(DistanceUnit.INCH));
-        telemetry.addData("Y coordinate (IN)", pose2D.getY(DistanceUnit.INCH));
-        telemetry.addData("Heading angle (DEGREES)", pose2D.getHeading(AngleUnit.DEGREES));
+        // telemetry
+        telemetry.addData("X coordinate (IN)", currentPose.getX(DistanceUnit.INCH));
+        telemetry.addData("Y coordinate (IN)", currentPose.getY(DistanceUnit.INCH));
+        telemetry.addData("Heading angle (DEGREES)", currentPose.getHeading(AngleUnit.DEGREES));
     }
 
-    public void configurePinpoint(){
+    public double PID_calculator(double currentError, double previousError){
+        double integral = 0;
+        double derivative = 0;
 
-        //pinpoint.setOffsets(-84.0, -168.0, DistanceUnit.MM); //these are tuned for 3110-0002-0001 Product Insight #1
+
+        return k_p * currentError + k_i * integral + k_d * derivative;
+    }
+
+
+
+    public void configurePinpoint(){
 
         pinpoint.setEncoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
 
@@ -178,3 +201,7 @@ public class Auto_shoot extends OpMode {
 
     }
 }
+
+//input = k_p * error +k_I *integral +k_d * derivative;
+//input = error;
+//k_p = 1, k_i = 0, k_d = 0;

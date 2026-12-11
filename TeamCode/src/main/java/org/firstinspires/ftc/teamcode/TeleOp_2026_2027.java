@@ -179,7 +179,7 @@ public class TeleOp_2026_2027 extends OpMode {
                 telemetry.addData("Yaw", "Resetting\n");
                 imu.resetYaw();
             } else {
-                telemetry.addData("Yaw", "Press Y (triangle) on Gamepad to reset\n");
+                telemetry.addData("Yaw", "Start on Gamepad to reset\n");
             }
 
             // Retrieve Rotational Angles and Velocities

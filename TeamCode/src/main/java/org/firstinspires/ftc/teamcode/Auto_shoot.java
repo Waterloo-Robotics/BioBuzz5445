@@ -78,7 +78,6 @@ public class Auto_shoot extends OpMode {
         pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, "pinpoint");
         intakeMotor = hardwareMap.get(DcMotor.class, "intakeMotor");
         launcherMotor = hardwareMap.get(DcMotor.class, "launcherMotor");
-
         imu = hardwareMap.get(IMU.class, "imu");
 
         // Configure the sensor
@@ -100,7 +99,6 @@ public class Auto_shoot extends OpMode {
         Pose2D currentPose = pinpoint.getPosition();
 
 
-
         // where robot going
         // position 1
         robotXDestination = 29.09;
@@ -108,7 +106,7 @@ public class Auto_shoot extends OpMode {
         robotYawDesired = 0;
 
         try {
-            wait(1000);
+            Thread.sleep(1000);
         } catch (InterruptedException e) {
             throw new RuntimeException(e);
         }
@@ -119,7 +117,7 @@ public class Auto_shoot extends OpMode {
         robotYawDesired = 0;
 
         try {
-            wait(1000);
+            Thread.sleep(1000);
         } catch (InterruptedException e) {
             throw new RuntimeException(e);
         }
@@ -130,7 +128,7 @@ public class Auto_shoot extends OpMode {
         robotYawDesired = 0;
 
         try {
-            wait(1000);
+            Thread.sleep(1000);
         } catch (InterruptedException e) {
             throw new RuntimeException(e);
         }
@@ -152,7 +150,6 @@ public class Auto_shoot extends OpMode {
         turn_Input = PID_calculator(robotYawDesired, 0)/ robotTotalError;
 
 
-//
         // telemetry
         telemetry.addData("X coordinate (IN)", currentPose.getX(DistanceUnit.INCH));
         telemetry.addData("Y coordinate (IN)", currentPose.getY(DistanceUnit.INCH));
@@ -162,6 +159,7 @@ public class Auto_shoot extends OpMode {
     public double PID_calculator(double currentError, double previousError){
         double integral = 0;
         double derivative = 0;
+
 
 
         return k_p * currentError + k_i * integral + k_d * derivative;
@@ -205,3 +203,4 @@ public class Auto_shoot extends OpMode {
 //input = k_p * error +k_I *integral +k_d * derivative;
 //input = error;
 //k_p = 1, k_i = 0, k_d = 0;
+//NRuke

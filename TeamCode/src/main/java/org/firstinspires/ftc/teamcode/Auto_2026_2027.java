@@ -30,6 +30,8 @@ public class Auto_2026_2027 extends OpMode {
     private DcMotor lancherMotor;
     GoBildaPinpointDriver pinpoint;
 
+
+
     public void init() {
         motorFR = hardwareMap.get(DcMotor.class, "motorFR");
         motorFL = hardwareMap.get(DcMotor.class, "motorFL");
@@ -50,6 +52,7 @@ public class Auto_2026_2027 extends OpMode {
 
         pinpoint.setPosition(new Pose2D(DistanceUnit.INCH, 0, 0, AngleUnit.DEGREES, 0));
 
+
     }
 
     public void loop() {
@@ -68,6 +71,7 @@ public class Auto_2026_2027 extends OpMode {
         telemetry.addData("Y coordinate (IN)", pose2D.getY(DistanceUnit.INCH));
         telemetry.addData(("Heading angle (DEGREES)"), pose2D.getHeading(AngleUnit.DEGREES));
 
+
     }
 
     private void driveBase() throws InterruptedException {
@@ -75,6 +79,8 @@ public class Auto_2026_2027 extends OpMode {
         double driveForward = 1;
         double driveSide = 0;
         double driveTurn = 0;
+
+        if (driveForward < )
 
         motorBL.setPower((driveForward + driveTurn) - driveSide);
         motorBR.setPower((driveForward - driveTurn) + driveSide);
@@ -91,11 +97,14 @@ public class Auto_2026_2027 extends OpMode {
         motorFR.setPower((driveForward - driveTurn) - driveSide);
 
         Thread.sleep(10000);
+
     }
 
 
     public void configurePinpoint(){
 
      pinpoint.setOffsets(-27.7, 37.2, DistanceUnit.MM);
+
+
     }
 }

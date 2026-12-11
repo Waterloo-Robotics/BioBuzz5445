@@ -28,10 +28,12 @@ public class TeleOp_2026_2027 extends OpMode
     private DcMotor intakeMotor;
     private DcMotor launcherMotor;
 
+
     IMU imu;
 
     boolean intakeOn = false;
     boolean launcherOn = false;
+
 
     //---Code to run ONCE when the driver hits INIT---//
     @Override
@@ -87,6 +89,8 @@ public class TeleOp_2026_2027 extends OpMode
     @Override
     public void loop() 
     {
+
+
         displayIMU();
 
         driveBase();
@@ -140,6 +144,7 @@ public class TeleOp_2026_2027 extends OpMode
         double driveForward = -gamepad1.left_stick_y;
         double driveSide = gamepad1.left_stick_x;
         double driveTurn = gamepad1.right_stick_x;
+        
         
         //Translate inputs to outputs for motors
         motorBL.setPower ((driveForward + driveTurn) - driveSide);

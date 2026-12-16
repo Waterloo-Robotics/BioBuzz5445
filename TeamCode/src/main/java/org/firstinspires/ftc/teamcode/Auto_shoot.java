@@ -63,12 +63,13 @@ public class Auto_shoot extends OpMode {
 
     double k_d = 0;
 
+    boolean robotAtDestination = robotTotalError > 0;
+
     GoBildaPinpointDriver pinpoint;
 
     @Override
     public void init()
     {
-        // Get a reference to the sensor
         pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, "pinpoint");
 
         motorFR = hardwareMap.get(DcMotor.class, "motorFR");
@@ -80,10 +81,9 @@ public class Auto_shoot extends OpMode {
         launcherMotor = hardwareMap.get(DcMotor.class, "launcherMotor");
         imu = hardwareMap.get(IMU.class, "imu");
 
-        // Configure the sensor
         configurePinpoint();
 
-        // Set the location of the robot - this should be the place you are starting the robot from
+
         pinpoint.setPosition(new Pose2D(DistanceUnit.INCH, 0, 0, AngleUnit.DEGREES, 0));
 
         motorFR.setDirection(DcMotor.Direction.FORWARD);
@@ -98,46 +98,55 @@ public class Auto_shoot extends OpMode {
         pinpoint.update();
         Pose2D currentPose = pinpoint.getPosition();
 
-
         // where robot going
-        // position 1
+        // destination 1
         robotXDestination = 29.09;
         robotYDestination = -66.53;
         robotYawDesired = 0;
 
+        while (!robotAtDestination) {
+            auto_drivebase(robotPinpointXError_current, robotPinpointYError_current, robotYawError_current);
+            try {
+                Thread.sleep(3000);
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+        }
+        stopAllMotion();
         try {
             Thread.sleep(1000);
         } catch (InterruptedException e) {
             throw new RuntimeException(e);
         }
 
-        // position 2
-        robotXDestination = 11.23;
-        robotYDestination = -68.01;
-        robotYawDesired = 0;
-
-        try {
-            Thread.sleep(1000);
-        } catch (InterruptedException e) {
-            throw new RuntimeException(e);
-        }
-
-        // position 3
-        robotXDestination = 41.75;
-        robotYDestination = -67.12;
-        robotYawDesired = 0;
-
-        try {
-            Thread.sleep(1000);
-        } catch (InterruptedException e) {
-            throw new RuntimeException(e);
-        }
+//
+//        // destination 2
+//        robotXDestination = 11.23;
+//        robotYDestination = -68.01;
+//        robotYawDesired = 0;
+//
+//        try {
+//            Thread.sleep(1000);
+//        } catch (InterruptedException e) {
+//            throw new RuntimeException(e);
+//        }
+//
+//        // destination 3
+//        robotXDestination = 41.75;
+//        robotYDestination = -67.12;
+//        robotYawDesired = 0;
+//
+//        try {
+//            Thread.sleep(1000);
+//        } catch (InterruptedException e) {
+//            throw new RuntimeException(e);
+//        }
 
         robotXPosition = currentPose.getX(DistanceUnit.INCH);
         robotYPosition = currentPose.getY(DistanceUnit.INCH);
         yaw = - currentPose.getHeading(AngleUnit.DEGREES);
 
-        // Get error
+        // Getin da error
         robotPinpointXError_current = robotXDestination - robotXPosition;
         robotPinpointYError_current = robotYDestination - robotYPosition;
         robotYawError_current = robotYawDesired - currentPose.getHeading(AngleUnit.DEGREES);
@@ -149,6 +158,7 @@ public class Auto_shoot extends OpMode {
         strafe_Input = PID_calculator(robotYPosition, 0) / robotTotalError;
         turn_Input = PID_calculator(robotYawDesired, 0)/ robotTotalError;
 
+        auto_drivebase(drive_Input, strafe_Input, turn_Input);
 
         // telemetry
         telemetry.addData("X coordinate (IN)", currentPose.getX(DistanceUnit.INCH));
@@ -163,6 +173,15 @@ public class Auto_shoot extends OpMode {
 
 
         return k_p * currentError + k_i * integral + k_d * derivative;
+    }
+
+    public void stopAllMotion(){
+        motorFR.setPower(0);
+        motorFL.setPower(0);
+        motorBR.setPower(0);
+        motorBL.setPower(0);
+        intakeMotor.setPower(0);
+        launcherMotor.setPower(0);
     }
 
 
@@ -200,7 +219,4 @@ public class Auto_shoot extends OpMode {
     }
 }
 
-//input = k_p * error +k_I *integral +k_d * derivative;
-//input = error;
-//k_p = 1, k_i = 0, k_d = 0;
 //NRuke

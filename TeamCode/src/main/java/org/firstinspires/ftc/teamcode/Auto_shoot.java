@@ -27,8 +27,8 @@ public class Auto_shoot extends OpMode {
     private DcMotor motorBR = null;
     private DcMotor motorBL = null;
 
-    private DcMotor intakeMotor;
-    private DcMotor launcherMotor;
+    //private DcMotor intakeMotor;
+    //private DcMotor launcherMotor;
 
     IMU imu;
     private double yaw;
@@ -46,7 +46,6 @@ public class Auto_shoot extends OpMode {
     double robotXPosition;
     double robotYPosition;
 
-    // Get error
     double robotPinpointXError_current;
     double robotPinpointYError_current;
     double robotYawError_current;
@@ -63,7 +62,7 @@ public class Auto_shoot extends OpMode {
 
     double k_d = 0;
 
-    boolean robotAtDestination = robotTotalError > 0;
+    boolean robotAtDestination = false;
 
     GoBildaPinpointDriver pinpoint;
 
@@ -77,8 +76,8 @@ public class Auto_shoot extends OpMode {
         motorBR = hardwareMap.get(DcMotor.class, "motorBR");
         motorBL = hardwareMap.get(DcMotor.class, "motorBL");
         pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, "pinpoint");
-        intakeMotor = hardwareMap.get(DcMotor.class, "intakeMotor");
-        launcherMotor = hardwareMap.get(DcMotor.class, "launcherMotor");
+        //intakeMotor = hardwareMap.get(DcMotor.class, "intakeMotor");
+        //launcherMotor = hardwareMap.get(DcMotor.class, "launcherMotor");
         imu = hardwareMap.get(IMU.class, "imu");
 
         configurePinpoint();
@@ -90,6 +89,8 @@ public class Auto_shoot extends OpMode {
         motorFL.setDirection(DcMotor.Direction.REVERSE);
         motorBL.setDirection(DcMotor.Direction.REVERSE);
         motorBR.setDirection(DcMotor.Direction.FORWARD);
+
+        telemetry.addLine("Initialization Completed");
     }
 
     @Override
@@ -98,6 +99,15 @@ public class Auto_shoot extends OpMode {
         pinpoint.update();
         Pose2D currentPose = pinpoint.getPosition();
 
+        errorCalculator(currentPose);
+
+     //   auto_drivebase(drive_Input, strafe_Input, turn_Input);
+
+        // telemetry
+        telemetry.addData("X coordinate (IN)", currentPose.getX(DistanceUnit.INCH));
+        telemetry.addData("Y coordinate (IN)", currentPose.getY(DistanceUnit.INCH));
+        telemetry.addData("Heading angle (DEGREES)", currentPose.getHeading(AngleUnit.DEGREES));
+
         // where robot going
         // destination 1
         robotXDestination = 29.09;
@@ -105,31 +115,25 @@ public class Auto_shoot extends OpMode {
         robotYawDesired = 0;
 
         while (!robotAtDestination) {
+            telemetry.addLine("in the loop");
             auto_drivebase(robotPinpointXError_current, robotPinpointYError_current, robotYawError_current);
-            try {
-                Thread.sleep(3000);
-            } catch (InterruptedException e) {
-                throw new RuntimeException(e);
-            }
-        }
-        stopAllMotion();
-        try {
-            Thread.sleep(1000);
-        } catch (InterruptedException e) {
-            throw new RuntimeException(e);
+
+            telemetry.addLine("drivebased");
+            pinpoint.update();
+
+            robotAtDestination = robotTotalError < 1;
+            telemetry.addLine("errored");
+            errorCalculator(currentPose);
+            telemetry.addLine("calculatored");
+
         }
 
+        stopAllMotion();
 //
 //        // destination 2
 //        robotXDestination = 11.23;
 //        robotYDestination = -68.01;
 //        robotYawDesired = 0;
-//
-//        try {
-//            Thread.sleep(1000);
-//        } catch (InterruptedException e) {
-//            throw new RuntimeException(e);
-//        }
 //
 //        // destination 3
 //        robotXDestination = 41.75;
@@ -142,35 +146,11 @@ public class Auto_shoot extends OpMode {
 //            throw new RuntimeException(e);
 //        }
 
-        robotXPosition = currentPose.getX(DistanceUnit.INCH);
-        robotYPosition = currentPose.getY(DistanceUnit.INCH);
-        yaw = - currentPose.getHeading(AngleUnit.DEGREES);
-
-        // Getin da error
-        robotPinpointXError_current = robotXDestination - robotXPosition;
-        robotPinpointYError_current = robotYDestination - robotYPosition;
-        robotYawError_current = robotYawDesired - currentPose.getHeading(AngleUnit.DEGREES);
-
-
-        robotTotalError = Math.abs(robotPinpointXError_current) + Math.abs(robotPinpointYError_current) + Math.abs(robotYawError_current);
-
-        drive_Input = PID_calculator(robotPinpointXError_current, 0) / robotTotalError;
-        strafe_Input = PID_calculator(robotYPosition, 0) / robotTotalError;
-        turn_Input = PID_calculator(robotYawDesired, 0)/ robotTotalError;
-
-        auto_drivebase(drive_Input, strafe_Input, turn_Input);
-
-        // telemetry
-        telemetry.addData("X coordinate (IN)", currentPose.getX(DistanceUnit.INCH));
-        telemetry.addData("Y coordinate (IN)", currentPose.getY(DistanceUnit.INCH));
-        telemetry.addData("Heading angle (DEGREES)", currentPose.getHeading(AngleUnit.DEGREES));
     }
 
     public double PID_calculator(double currentError, double previousError){
         double integral = 0;
         double derivative = 0;
-
-
 
         return k_p * currentError + k_i * integral + k_d * derivative;
     }
@@ -180,10 +160,9 @@ public class Auto_shoot extends OpMode {
         motorFL.setPower(0);
         motorBR.setPower(0);
         motorBL.setPower(0);
-        intakeMotor.setPower(0);
-        launcherMotor.setPower(0);
+        //intakeMotor.setPower(0);
+        //launcherMotor.setPower(0);
     }
-
 
 
     public void configurePinpoint(){
@@ -217,6 +196,27 @@ public class Auto_shoot extends OpMode {
         telemetry.addData("Y Error", strafe_Input);
 
     }
+    public void errorCalculator(Pose2D currentPose){
+
+        robotXPosition = currentPose.getX(DistanceUnit.INCH);
+        robotYPosition = currentPose.getY(DistanceUnit.INCH);
+        yaw = - currentPose.getHeading(AngleUnit.DEGREES);
+
+        // Getin da error
+        robotPinpointXError_current = robotXDestination - robotXPosition;
+        robotPinpointYError_current = robotYDestination - robotYPosition;
+        robotYawError_current = robotYawDesired - currentPose.getHeading(AngleUnit.DEGREES);
+
+
+        robotTotalError = Math.abs(robotPinpointXError_current) + Math.abs(robotPinpointYError_current) + Math.abs(robotYawError_current);
+
+        drive_Input = PID_calculator(robotPinpointXError_current, 0) / robotTotalError;
+        strafe_Input = PID_calculator(robotYPosition, 0) / robotTotalError;
+        turn_Input = PID_calculator(robotYawDesired, 0)/ robotTotalError;
+    }
+
 }
+
+
 
 //NRuke

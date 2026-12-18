@@ -1,22 +1,16 @@
 package org.firstinspires.ftc.teamcode;
 
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
-import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
-import com.qualcomm.robotcore.eventloop.opmode.Disabled;
-import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.DcMotor;
-import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.util.ElapsedTime;
+import com.qualcomm.robotcore.util.Range;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
-import org.firstinspires.ftc.robotcore.external.navigation.AngularVelocity;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
-import org.firstinspires.ftc.robotcore.external.navigation.YawPitchRollAngles;
-import org.opencv.core.Mat;
 
 @Autonomous(name="Auto_2026_2027", group="Robot")
 public class Auto_shoot extends OpMode {
@@ -52,11 +46,13 @@ public class Auto_shoot extends OpMode {
 
     double robotTotalError;
 
+    double robotTotalInput;
+
     double drive_Input;
     double strafe_Input;
     double turn_Input;
 
-    double k_p = 1;
+    double k_p = 0.05;
 
     double k_i = 0;
 
@@ -114,19 +110,23 @@ public class Auto_shoot extends OpMode {
         robotYDestination = -66.53;
         robotYawDesired = 0;
 
-        while (!robotAtDestination) {
-            telemetry.addLine("in the loop");
-            auto_drivebase(robotPinpointXError_current, robotPinpointYError_current, robotYawError_current);
 
-            telemetry.addLine("drivebased");
-            pinpoint.update();
-
-            robotAtDestination = robotTotalError < 1;
-            telemetry.addLine("errored");
-            errorCalculator(currentPose);
-            telemetry.addLine("calculatored");
-
+        if (robotTotalError > 1)
+        {
+            telemetry.addLine("Driving");
+            auto_drivebase(drive_Input, strafe_Input, turn_Input);
         }
+        else
+        {
+            telemetry.addLine("Stopping all motion");
+            stopAllMotion();
+        }
+
+        pinpoint.update();
+
+        robotAtDestination = robotTotalError < 1;
+
+        errorCalculator(currentPose);
 
         stopAllMotion();
 //
@@ -152,7 +152,7 @@ public class Auto_shoot extends OpMode {
         double integral = 0;
         double derivative = 0;
 
-        return k_p * currentError + k_i * integral + k_d * derivative;
+        return Range.clip(k_p * currentError + k_i * integral + k_d * derivative,-1, 1);
     }
 
     public void stopAllMotion(){
@@ -172,47 +172,47 @@ public class Auto_shoot extends OpMode {
         pinpoint.setEncoderDirections(GoBildaPinpointDriver.EncoderDirection.FORWARD,
                 GoBildaPinpointDriver.EncoderDirection.FORWARD);
 
+        pinpoint.setOffsets( 2.5, 2.5, DistanceUnit.INCH);
+
         pinpoint.resetPosAndIMU();
     }
 
-    public void auto_drivebase(double drive_Input, double strafe_Input, double driveTurn){
+    public void auto_drivebase(double drive, double strafe, double Turn){
 
-        double theta = Math.atan2(drive_Input, strafe_Input);
-        double r = Math.hypot(strafe_Input, drive_Input);
+        double theta = Math.atan2(drive, strafe);
+        double r = Math.hypot(strafe, drive);
 
-        theta = AngleUnit.normalizeRadians(theta - yaw);
+        theta = AngleUnit.normalizeDegrees(theta - yaw);
 
-        double drive_Mod = r * Math.sin(theta);
-        double strafe_Mod = r * Math.cos(theta);
-
-        //Translate inputs to outputs for motors
-        motorBL.setPower (drive_Mod + driveTurn - strafe_Mod);
-        motorBR.setPower (drive_Mod - driveTurn + strafe_Mod);
-        motorFL.setPower (drive_Mod + driveTurn + strafe_Mod);
-        motorFR.setPower (drive_Mod - driveTurn - strafe_Mod);
+        double drive_Mod = r * Math.sin(Math.toRadians(theta));
+        double strafe_Mod = r * Math.cos(Math.toRadians(theta));
+        motorBL.setPower (drive_Mod + Turn - strafe_Mod);
+        motorBR.setPower (drive_Mod - Turn + strafe_Mod);
+        motorFL.setPower (drive_Mod + Turn + strafe_Mod);
+        motorFR.setPower (drive_Mod - Turn - strafe_Mod);
 
         // Telemetry
-        telemetry.addData("X Error", drive_Input);
-        telemetry.addData("Y Error", strafe_Input);
+        telemetry.addData("X Error", drive);
+        telemetry.addData("Y Error", strafe);
 
     }
     public void errorCalculator(Pose2D currentPose){
 
-        robotXPosition = currentPose.getX(DistanceUnit.INCH);
-        robotYPosition = currentPose.getY(DistanceUnit.INCH);
+        robotXPosition = -currentPose.getX(DistanceUnit.CM);
+        robotYPosition = currentPose.getY(DistanceUnit.CM);
         yaw = - currentPose.getHeading(AngleUnit.DEGREES);
 
         // Getin da error
         robotPinpointXError_current = robotXDestination - robotXPosition;
         robotPinpointYError_current = robotYDestination - robotYPosition;
-        robotYawError_current = robotYawDesired - currentPose.getHeading(AngleUnit.DEGREES);
+        robotYawError_current = AngleUnit.normalizeDegrees(robotYawDesired - currentPose.getHeading(AngleUnit.DEGREES));
 
+        robotTotalError = robotPinpointXError_current + robotPinpointYError_current + robotYawError_current;
 
-        robotTotalError = Math.abs(robotPinpointXError_current) + Math.abs(robotPinpointYError_current) + Math.abs(robotYawError_current);
+        drive_Input = PID_calculator(robotPinpointXError_current, 0);
+        strafe_Input = -PID_calculator(robotYPosition, 0);
+        turn_Input = -PID_calculator(robotYawDesired, 0);
 
-        drive_Input = PID_calculator(robotPinpointXError_current, 0) / robotTotalError;
-        strafe_Input = PID_calculator(robotYPosition, 0) / robotTotalError;
-        turn_Input = PID_calculator(robotYawDesired, 0)/ robotTotalError;
     }
 
 }

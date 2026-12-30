@@ -20,10 +20,6 @@ import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 
 public class Constants {
 
-    // ---- STEP 1: DRIVETRAIN ----------------------------------------------
-    // Starting values come from your TeleOp/Auto_shoot code. Run the
-    // Mecanum Tuner to CONFIRM them, and paste its output over this block
-    // if anything differs.
     public static MecanumConfig drivetrainConfig = new MecanumConfig(c -> {
         c.frontLeftName.set("motorFL");
         c.frontRightName.set("motorFR");
@@ -35,14 +31,11 @@ public class Constants {
         c.backRightDirection.set(DcMotorSimple.Direction.FORWARD);
     });
 
-    // ---- STEP 2: PINPOINT ------------------------------------------------
-    // The offsets and directions below are PLACEHOLDERS from your old code.
-    // Replace this whole block with the Pinpoint Tuner's output.
     public static PinpointConfig localizerConfig = new PinpointConfig(c -> {
         c.name.set("pinpoint");
         c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
-        c.xPodOffset.set(2.4859375322889936);
-        c.yPodOffset.set(-5.801581435727397);
+        c.xPodOffset.set(3.2596375378622335);
+        c.yPodOffset.set(-7.332688034468296);
         c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.REVERSED);
         c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.REVERSED);
         c.globalDistanceUnit.set(DistanceUnit.INCH);
@@ -54,27 +47,27 @@ public class Constants {
     // tuner's "public static ForesightConfig foresightConfig = ..." block here.
     public static ForesightConfig foresightConfig = new ForesightConfig(
             c -> {
-                Controller primaryTranslationalForward = Controller.proportional(0.27358154746436847);
-                Controller secondaryTranslationalForward = Controller.proportional(0.10108107155450143);
-                Controller primaryTranslationalLateral = Controller.proportional(0.45788545558623645);
-                Controller secondaryTranslationalLateral = Controller.proportional(0.16917644091440728);
+                Controller primaryTranslationalForward = Controller.proportional(0.307128690986394);
+                Controller secondaryTranslationalForward = Controller.proportional(0.11347584468970577);
+                Controller primaryTranslationalLateral = Controller.proportional(0.38499409188658557);
+                Controller secondaryTranslationalLateral = Controller.proportional(0.14224502972049552);
 
                 c.forwardTranslational.set(Controller.piecewise(secondaryTranslationalForward).put(2.5, primaryTranslationalForward));
                 c.strafeTranslational.set(Controller.piecewise(secondaryTranslationalLateral).put(2.5, primaryTranslationalLateral));
 
-                c.coast.set(Controller.proportionalFeedforward(0.01547291211146179));
-                c.brake.set(Controller.proportionalFeedforward(0.01315197529474252));
+                c.coast.set(Controller.proportionalFeedforward(0.015403954246988975));
+                c.brake.set(Controller.proportionalFeedforward(0.013093361109940629));
 
-                c.headingFeedback.set(Controller.proportional(1.7121054317177702));
-                c.headingBrakeCoefficients.set(Vector2D.cartesian(0.06848995962001385, 0.005371790522601758));
+                c.headingFeedback.set(Controller.proportional(1.4260298060970489));
+                c.headingBrakeCoefficients.set(Vector2D.cartesian(0.06828531346588596, 0.0071248378631012495));
 
-                c.linearBrakeCoefficients.set(Matrix.diag(0.07558441540916451, 0.08480007454394156));
-                c.quadraticBrakeCoefficients.set(Matrix.diag(0.002908960291397771, 0.0030133162487065686));
+                c.linearBrakeCoefficients.set(Matrix.diag(0.0770662875832636, 0.029809653297676063));
+                c.quadraticBrakeCoefficients.set(Matrix.diag(0.003139684088873299, 0.004190780690481377));
 
-                c.maxAchievableForwardVelocity.set(63.710626774841366);
-                c.maxAchievableStrafeVelocity.set(53.958792263800675);
-                c.naturalForwardDeceleration.set(21.97251199350523);
-                c.naturalStrafeDeceleration.set(30.86482578861518);
+                c.maxAchievableForwardVelocity.set(65.71545563015762);
+                c.maxAchievableStrafeVelocity.set(57.46494521270505);
+                c.naturalForwardDeceleration.set(21.33223317193497);
+                c.naturalStrafeDeceleration.set(33.965264075104116);
             }
     );
     // ---- Follower factory used by your autos -----------------------------
